@@ -14,6 +14,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\DatePicker;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ImageColumn;
 
@@ -21,27 +22,71 @@ class DrawingResource extends Resource
 {
     protected static ?string $model = Drawing::class;
 
-    // Changes the icon in the Admin Sidebar
     protected static ?string $navigationIcon = 'heroicon-o-paint-brush';
+
+    public static function form(Form $form): Form
+    {
+        return $form
+            ->schema([
+                Forms\Components\Section::make('Artwork Details')
+                    ->schema([
+                        TextInput::make('title')
+                            ->required()
+                            ->maxLength(255),
+
+                        Select::make('category')
+                            ->options([
+                                'Pen' => 'Pen',
+                                'Pencil' => 'Pencil',
+                                'Paint' => 'Paint',
+                            ])
+                            ->required(),
+
+                        Textarea::make('description')
+                            ->rows(3)
+                            ->columnSpanFull(),
+
+                        FileUpload::make('images')
+                            ->label('Images')
+                            ->image()
+                            ->multiple()
+                            ->reorderable()
+                            ->appendFiles() // Helpful for adding more later
+                            ->panelLayout('grid')
+                            ->imageEditor() // Optional: allows you to crop
+                            ->directory('drawings')
+                            ->disk('public')
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/jpg', 'image/webp']) // Explicitly allow these types
+                            ->required(),
+
+                        TextInput::make('price')
+                            ->numeric()
+                            ->prefix('$'),
+
+                        DatePicker::make('created_date')
+                            ->label('Date Created')
+                            ->default(now()),
+                    ])->columns(2)
+            ]);
+    }
 
     public static function table(Table $table): Table
     {
         return $table
             ->columns([
-                // 1. Image Preview
-                Tables\Columns\ImageColumn::make('image')
-                    ->label('Artwork')
-                    ->square()
-                    ->disk('public'),
+                // Fix: Correctly grab the first image from the array for the preview
+                ImageColumn::make('images')
+                    ->label('Preview')
+                    ->stacked()
+                    ->limit(3)
+                    ->circular(),
 
-                // 2. Title Column
-                Tables\Columns\TextColumn::make('title')
+                TextColumn::make('title')
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
 
-                // 3. Category Badge
-                Tables\Columns\TextColumn::make('category')
+                TextColumn::make('category')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'Pen' => 'info',
@@ -50,19 +95,12 @@ class DrawingResource extends Resource
                         default => 'gray',
                     }),
 
-                // 4. Description (Shortened)
-                Tables\Columns\TextColumn::make('description')
-                    ->limit(30)
-                    ->color('gray'),
-
-                // 5. Date Column
-                Tables\Columns\TextColumn::make('created_at')
-                    ->label('Uploaded')
-                    ->dateTime('M d, Y')
+                TextColumn::make('created_date')
+                    ->label('Date')
+                    ->date('M d, Y')
                     ->sortable(),
             ])
             ->filters([
-                // Allows you to filter by category in the Admin Dashboard
                 Tables\Filters\SelectFilter::make('category')
                     ->options([
                         'Pen' => 'Pen',
@@ -75,10 +113,18 @@ class DrawingResource extends Resource
                 Tables\Actions\DeleteAction::make(),
             ])
             ->bulkActions([
-                Tables\Actions\DeleteBulkAction::make(),
-            ])
-            ->defaultSort('created_at', 'desc'); // Newest art first
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\DeleteBulkAction::make(),
+                ]),
+            ]);
     }
 
-    // ... (Keep the rest of your file including form() and getPages() as they are)
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListDrawings::route('/'),
+            'create' => Pages\CreateDrawing::route('/create'),
+            'edit' => Pages\EditDrawing::route('/{record}/edit'),
+        ];
+    }
 }

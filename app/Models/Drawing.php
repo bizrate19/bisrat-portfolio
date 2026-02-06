@@ -6,6 +6,18 @@ use Illuminate\Database\Eloquent\Model;
 
 class Drawing extends Model
 {
-    // This 'fillable' list is like a permission slip for your data
-    protected $fillable = ['title', 'image', 'category', 'description'];
+    protected $fillable = [
+        'title',
+        'category',
+        'description',
+        'price',
+        'images', // Added to fillable
+        'created_date'
+    ];
+
+    // This converts the JSON database column into a PHP array automatically
+    protected $casts = [
+        'images' => 'array',
+        'created_date' => 'datetime',
+    ];
 }

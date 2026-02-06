@@ -11,9 +11,12 @@ return new class extends Migration
         Schema::create('drawings', function (Blueprint $table) {
             $table->id();
             $table->string('title');
-            $table->string('image');
-            $table->string('category'); // This adds the Pen/Pencil/Paint column
+            $table->string('category');
             $table->text('description')->nullable();
+            $table->decimal('price', 10, 2)->nullable();
+            // This is the missing column causing the error
+            $table->json('images')->nullable();
+            $table->timestamp('created_date')->nullable();
             $table->timestamps();
         });
     }
